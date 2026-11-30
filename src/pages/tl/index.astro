@@ -1,6 +1,7 @@
 ---
 import Container from "@components/container.astro";
 import Faq from "@components/faq.astro";
+import MoreLinks from "@components/morelinks.astro";
 import Features from "@components/features.astro";
 import Hero from "@components/hero.astro";
 import Layout from "@layouts/Layout.astro";
@@ -52,5 +53,6 @@ const extraFaqs = [7, 8, 9, 10].filter((n) => tl[`faq.question${n}`]);
 				</div>
 			</div>
 		)}
+	<MoreLinks />
 	</Container>
 </Layout>
