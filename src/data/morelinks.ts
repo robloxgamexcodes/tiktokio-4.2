@@ -141,5 +141,8 @@ export const featuredLinks: FeaturedLink[] = [
   },
   { 
     html: `<a href="https://saasbison.com" target="_blank" rel="dofollow"><img src="https://saasbison.com/badge.png" alt="Featured on SaaSBison" width="120" height="36" /></a>`,
+  },
+  { 
+    html: `<a href="https://mydentify.com/" aria-label="Listed on Mydentify"><img src="https://mydentify.com/badges/listed-on-mydentify.svg" alt="Listed on Mydentify" width="120" height="32"></a>`,
   }
 ];
