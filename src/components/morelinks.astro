@@ -13,31 +13,32 @@ const groups = moreLinkGroups
 			<div class="w-24 h-1 mx-auto bg-orange-400 mt-2"></div>
 			<p class="mt-3 text-sm text-gray-600">{moreLinksNote}</p>
 		</div>
-		
+
 		{groups.map((g) => (
 			<div class="mb-6">
 				<h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-600">{g.name}</h3>
-				<div class="ml-carousel" dir="ltr" data-carousel>
-					<ul class="ml-track" data-track>
-						{g.items.map((l) => (
-							<li>
-								<a
-									href={l.url}
-									target="_blank"
-									rel="sponsored nofollow noopener noreferrer"
-									class="inline-block whitespace-nowrap rounded-full border border-gray-300 bg-gray-100 px-3 py-1 text-sm text-gray-900 no-underline hover:border-orange-400"
-								>{l.label}</a>
-							</li>
-						))}
-					</ul>
+				<div class="flex flex-wrap gap-2">
+					{g.items.map((l) => (
+						<a
+							href={l.url}
+							target="_blank"
+							rel="sponsored nofollow noopener noreferrer"
+							class="inline-block rounded-full border border-gray-300 bg-gray-100 px-3 py-1 text-sm text-gray-900 no-underline hover:border-orange-400"
+						>{l.label}</a>
+					))}
 				</div>
 			</div>
 		))}
+
 		{featuredLinks.length > 0 && (
 			<div class="mb-6">
 				<h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-600">{featuredLinksTitle}</h3>
-				<div class="flex flex-wrap items-center gap-2">
-					{featuredLinks.map((f) => <Fragment set:html={f.html} />)}
+				<div class="fl-carousel" dir="ltr" data-carousel>
+					<ul class="fl-track" data-track>
+						{featuredLinks.map((f) => (
+							<li><Fragment set:html={f.html} /></li>
+						))}
+					</ul>
 				</div>
 			</div>
 		)}
@@ -45,69 +46,79 @@ const groups = moreLinkGroups
 )}
 
 <style>
-	/* Horizontal marquee: moves right -> left, pauses on hover/focus */
-	.ml-carousel {
-		overflow-x: auto; /* default / no-JS: swipeable row */
-		position: relative;
+	/* Default / no-JS: centered wrapping badges (original look) */
+	.fl-track {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
-	.ml-carousel.is-running {
+	.fl-track li { flex: 0 0 auto; display: flex; align-items: center; }
+
+	/* Auto-floating marquee: moves right -> left, pauses on hover/focus, no scrollbar */
+	.fl-carousel.is-running {
 		overflow: hidden;
 		-webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
 		mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
 	}
-	.ml-track {
-		display: flex;
+	.fl-carousel.is-running .fl-track {
 		flex-wrap: nowrap;
-		gap: 0.5rem;
+		justify-content: flex-start;
+		gap: 0;
 		width: max-content;
-		margin: 0;
 		padding: 0.25rem 0;
-		list-style: none;
+		animation: fl-scroll var(--fl-duration, 40s) linear infinite;
+		will-change: transform;
 	}
-	.ml-track li { flex: 0 0 auto; }
-
-	/* Animation only starts once JS has cloned the items for a seamless loop */
-	.ml-carousel.is-running .ml-track {
-		animation: ml-scroll var(--ml-duration, 30s) linear infinite;
-	}
-	.ml-carousel.is-running:hover .ml-track,
-	.ml-carousel.is-running:focus-within .ml-track {
+	.fl-carousel.is-running .fl-track li { margin-right: 0.75rem; }
+	.fl-carousel.is-running:hover .fl-track,
+	.fl-carousel.is-running:focus-within .fl-track {
 		animation-play-state: paused;
 	}
-	@keyframes ml-scroll {
+	@keyframes fl-scroll {
 		from { transform: translateX(0); }
-		to { transform: translateX(calc(-50% - 0.25rem)); }
+		to { transform: translateX(-50%); }
 	}
 
-	/* Reduced motion / no JS: manual swipe scroll instead of animation */
+	/* Respect reduced-motion: keep static wrapped badges */
 	@media (prefers-reduced-motion: reduce) {
-		.ml-carousel.is-running { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
-		.ml-carousel.is-running .ml-track { animation: none; }
+		.fl-carousel.is-running { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+		.fl-carousel.is-running .fl-track {
+			animation: none; flex-wrap: wrap; justify-content: center; width: auto; gap: 0.5rem 0.75rem;
+		}
+		.fl-carousel.is-running .fl-track li { margin-right: 0; }
+		.fl-carousel.is-running .fl-track li[aria-hidden="true"] { display: none; }
 	}
 </style>
 
 <script>
-	const SPEED = 40; // pixels per second
+	const SPEED = 50; // pixels per second
 
 	document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((el) => {
 		const track = el.querySelector<HTMLElement>('[data-track]');
 		if (!track) return;
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-		const originals = Array.from(track.children) as HTMLElement[];
-		// Only loop if content is wider than the container
-		if (track.scrollWidth <= el.clientWidth) return;
-
-		// Clone once for a seamless loop; clones are hidden from crawlers/screen readers/tab order
-		originals.forEach((li) => {
+		// Clone once so the loop is seamless. The HTML sent by the server is untouched
+		// (each badge link appears once there); clones are hidden from screen readers and tab order.
+		Array.from(track.children).forEach((li) => {
 			const clone = li.cloneNode(true) as HTMLElement;
 			clone.setAttribute('aria-hidden', 'true');
-			clone.querySelector('a')?.setAttribute('tabindex', '-1');
+			clone.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
 			track.appendChild(clone);
 		});
 
-		const halfWidth = track.scrollWidth / 2;
-		el.style.setProperty('--ml-duration', `${Math.max(halfWidth / SPEED, 10)}s`);
-		el.classList.add('is-running');
+		const setDuration = () => {
+			const half = track.scrollWidth / 2;
+			el.style.setProperty('--fl-duration', `${Math.max(half / SPEED, 15)}s`);
+		};
+		el.classList.add('is-running'); // switch to single-row layout first, then measure
+		setDuration();
+		// Badge images load lazily, so re-measure once they have a real width (loop stays seamless either way)
+		window.addEventListener('load', setDuration);
 	});
 </script>
