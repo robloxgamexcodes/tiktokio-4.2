@@ -35,7 +35,7 @@ export const ui = {
     
 	// TikTok Downloader Page metadata
 	'td.title': 'TikTokio TikTok Downloader – Free No Watermark HD',
-    'td.description': 'Use TikTokio to save TikTok videos in HD without watermark, fast and free. No app or sign-up needed. Works on iPhone, Android and PC.',
+    'td.description': 'Use TikTokio to download TikTok videos in HD without watermark, Tiktokio is fast and free TikTok downlaoder with no app or sign-up needed. Works on iPhone, Android and PC.',
     'td.keywords': 'TikTokio, TikTok downloader without watermark, save TikTok videos online, how to download TikTok videos, best TikTok downloader tool, TikTok downloader website, TikTok video downloader app, free TikTok video saver. download TikTok MP4',
     
 	// Download TikTok Video Page metadata
