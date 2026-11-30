@@ -138,5 +138,8 @@ export const featuredLinks: FeaturedLink[] = [
   },
   { 
     html: `<a href="https://twelve.tools" target="_blank"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" width="120" height="36"></a>`,
+  },
+  { 
+    html: `<a href="https://saasbison.com" target="_blank" rel="dofollow"><img src="https://saasbison.com/badge.png" alt="Featured on SaaSBison" width="120" height="36" /></a>`,
   }
 ];
