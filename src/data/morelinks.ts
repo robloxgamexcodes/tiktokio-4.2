@@ -147,5 +147,8 @@ export const featuredLinks: FeaturedLink[] = [
   },
   { 
     html: `<a href="https://submitmysaas.com" target="_blank" rel="noopener noreferrer"><img src="https://submitmysaas.com/featured-badge.png" alt="Featured on SubmitMySaas" style="height: 36px; width: auto;" /></a>`,
+  },
+  { 
+    html: `<a href="https://toolroots.com/p/tiktokio" target="_blank" rel="noopener" title="Featured on ToolRoots"><img src="https://toolroots.com/badge.svg" alt="Featured on ToolRoots" width="181" height="32" /></a>`,
   }
 ];
