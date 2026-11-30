@@ -150,5 +150,8 @@ export const featuredLinks: FeaturedLink[] = [
   },
   { 
     html: `<a href="https://toolroots.com/p/tiktokio" target="_blank" rel="noopener" title="Featured on ToolRoots"><img src="https://toolroots.com/badge.svg" alt="Featured on ToolRoots" width="181" height="32" /></a>`,
+  },
+  { 
+    html: `<a href="https://launchigniter.com/product/tiktokio?ref=badge-tiktokio" target="_blank"><img src="https://launchigniter.com/api/badge/tiktokio?theme=light" alt="Featured on LaunchIgniter" width="120" height="36" /></a>`,
   }
 ];
