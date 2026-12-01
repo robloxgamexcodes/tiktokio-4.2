@@ -1,6 +1,11 @@
 ---
-// One floating row ("badge-carousel-group"). Items are plain HTML snippets rendered exactly as given.
-// Server HTML contains every link ONCE (what verifiers read); the browser clones them for a seamless loop.
+// One horizontally scrolling, looping row of badges / pills.
+// - The server HTML contains every link ONCE (what directory verifiers such as FrogDR read);
+//   badge snippets are never modified in the markup.
+// - In the browser the row is cloned as many times as needed to cover the screen, so the loop
+//   has no blank gap on wide monitors, and the animation distance is measured in px (seamless).
+// - Badges are shown in a uniform-height slot, broken images fall back to a text chip,
+//   hovering / focusing pauses the row, and reduced-motion users get a normal wrapped list.
 interface Props {
 	items: string[];
 	label?: string;
@@ -17,48 +22,100 @@ const { items, label = 'Badges', reverse = false, speed = 45 } = Astro.props;
 </div>
 
 <style is:global>
-	/* No JS / reduced motion: centered wrapping badges, every link visible */
-	.bcg-track { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem .8rem; margin: 0; padding: 0; list-style: none; }
+	/* ---------- Base (no JS / reduced motion): centered wrapping list, every link visible ---------- */
+	.bcg { --bcg-gap: 1rem; --bcg-h: 40px; }
+	.bcg-track { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem var(--bcg-gap); margin: 0; padding: 0; list-style: none; }
 	.bcg-item { flex: 0 0 auto; display: flex; align-items: center; }
-	.bcg-item img { display: block; max-width: none; }
-	.bcg-item a { display: inline-flex; transition: transform .2s ease, filter .2s ease; }
-	.bcg-item a:hover, .bcg-item a:focus-visible { transform: translateY(-3px) scale(1.04); filter: drop-shadow(0 4px 6px rgb(0 0 0 / .18)); }
+	.bcg-item a { display: inline-flex; align-items: center; transition: transform .2s ease, filter .2s ease; }
+	.bcg-item a:hover, .bcg-item a:focus-visible { transform: translateY(-3px) scale(1.05); filter: drop-shadow(0 4px 6px rgb(0 0 0 / .18)); }
 
-	/* Floating mode (added by JS) */
-	.bcg.is-running { overflow: hidden; padding: .35rem 0;
-		-webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
-		mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); }
+	/* Uniform slot: every badge gets the same height, width follows the image ratio */
+	.bcg-item img { display: block; height: var(--bcg-h) !important; width: auto !important; max-width: none; object-fit: contain; }
+	.bcg-fallback { display: inline-flex; align-items: center; height: var(--bcg-h); padding: 0 .9rem; border: 1px solid #d1d5db; border-radius: .5rem; background: #f9fafb; color: #374151; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+
+	/* ---------- Running mode (class added by JS) ---------- */
+	.bcg.is-running { overflow: hidden; padding: .5rem 0;
+		-webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+		mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); }
 	.bcg.is-running .bcg-track { flex-wrap: nowrap; justify-content: flex-start; gap: 0; width: max-content;
 		animation: bcg-scroll var(--bcg-duration, 40s) linear infinite; will-change: transform; }
 	.bcg.is-running[data-reverse="1"] .bcg-track { animation-direction: reverse; }
-	.bcg.is-running .bcg-item { margin-right: .8rem; }
+	.bcg.is-running .bcg-item { margin-right: var(--bcg-gap); }
 	.bcg.is-running:hover .bcg-track, .bcg.is-running:focus-within .bcg-track { animation-play-state: paused; }
-	@keyframes bcg-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+	/* --bcg-shift = exact pixel width of ONE set of badges (set by JS) */
+	@keyframes bcg-scroll { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(calc(-1 * var(--bcg-shift, 50%)), 0, 0); } }
+
+	@media (max-width: 640px) { .bcg { --bcg-h: 34px; --bcg-gap: .75rem; } }
 
 	@media (prefers-reduced-motion: reduce) {
 		.bcg.is-running { overflow: visible; -webkit-mask-image: none; mask-image: none; }
-		.bcg.is-running .bcg-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; gap: .6rem .8rem; }
+		.bcg.is-running .bcg-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; gap: .75rem var(--bcg-gap); }
 		.bcg.is-running .bcg-item { margin-right: 0; }
 		.bcg.is-running .bcg-item[aria-hidden="true"] { display: none; }
 	}
 </style>
 
 <script>
-	if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+	function setupBadgeCarousels() {
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
 		document.querySelectorAll<HTMLElement>('[data-bcg]').forEach((el) => {
+			if (el.classList.contains('is-running')) return;
 			const track = el.querySelector<HTMLElement>('[data-track]');
 			if (!track || track.children.length < 2) return;
-			Array.from(track.children).forEach((li) => {
-				const c = li.cloneNode(true) as HTMLElement;
-				c.setAttribute('aria-hidden', 'true');
-				c.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
-				track.appendChild(c);
+			const originals = Array.from(track.children) as HTMLElement[];
+
+			// Load every badge right away (lazy images inside a moving track pop in late)
+			track.querySelectorAll('img').forEach((img) => {
+				img.loading = 'eager';
+				const swap = () => {
+					if (img.dataset.failed) return;
+					img.dataset.failed = '1';
+					const chip = document.createElement('span');
+					chip.className = 'bcg-fallback';
+					chip.textContent = img.alt || 'Badge';
+					img.replaceWith(chip);
+					measure();
+				};
+				img.addEventListener('error', swap);
+				if (img.complete && img.naturalWidth === 0 && img.src) swap();
 			});
+
 			const speed = Number(el.dataset.speed) || 45;
-			const measure = () => el.style.setProperty('--bcg-duration', `${Math.max(track.scrollWidth / 2 / speed, 15)}s`);
+			let copies = 1;
+
+			const addCopy = () => {
+				originals.forEach((li) => {
+					const c = li.cloneNode(true) as HTMLElement;
+					c.setAttribute('aria-hidden', 'true');
+					c.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
+					track.appendChild(c);
+				});
+				copies++;
+			};
+
+			function measure() {
+				// width of one set = distance from first original to first clone
+				const firstClone = track!.children[originals.length] as HTMLElement | undefined;
+				if (!firstClone) return;
+				const setWidth = firstClone.offsetLeft - originals[0].offsetLeft;
+				if (setWidth <= 0) return;
+				// keep enough copies so the visible area is always covered (>= viewport + one set)
+				while ((copies - 1) * setWidth < el.clientWidth + setWidth && copies < 12) {
+					addCopy();
+				}
+				el.style.setProperty('--bcg-shift', `${setWidth}px`);
+				el.style.setProperty('--bcg-duration', `${Math.max(setWidth / speed, 12)}s`);
+			}
+
+			// first clone set so the measurement exists, then size everything
+			addCopy();
 			el.classList.add('is-running');
 			measure();
 			window.addEventListener('load', measure);
+			window.addEventListener('resize', measure);
+			if ('ResizeObserver' in window) new ResizeObserver(measure).observe(el);
 		});
 	}
+	setupBadgeCarousels();
 </script>
