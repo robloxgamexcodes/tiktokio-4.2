@@ -1,23 +1,132 @@
 ---
-// Footer "Featured on" strip: ONE infinite right-to-left badge carousel.
-// Data comes from featuredLinks in src/data/morelinks.ts (snippets are rendered untouched).
-// BadgeCarousel clones the items in the browser for a seamless loop, so the server HTML
-// holds every directory link exactly once and the two loop halves can never drift apart.
-import BadgeCarousel from "./BadgeCarousel.astro";
+// Directory badges - Infinite RTL Carousel (ported from MusicallyDown Footer.astro)
+// Data: featuredLinks in src/data/morelinks.ts (badge snippets are rendered as written).
+// Both groups are generated from the SAME array, so the -50% loop is always seamless.
 import { featuredLinks } from "../data/morelinks";
 
 interface Props {
 	title?: string;
-	speed?: number; // px per second
 }
-const { title = "Featured on", speed = 45 } = Astro.props;
+const { title = "Featured on" } = Astro.props;
 
-const items = featuredLinks.map((f) => f.html);
+const originals = featuredLinks.map((f) => f.html);
+
+// Duplicate group: hidden from screen readers / keyboard, empty alt text
+const duplicates = originals.map((html) =>
+	html
+		.replace(/<a\b/i, '<a tabindex="-1"')
+		.replace(/\balt\s*=\s*("[^"]*"|'[^']*')/i, 'alt=""'),
+);
 ---
 
-{items.length > 0 && (
+{originals.length > 0 && (
 	<div class="mt-8 border-t border-gray-200 pt-8 dark:border-stone-800">
 		<h3 class="mb-6 text-center text-sm font-semibold text-gray-900 dark:text-white">{title}</h3>
-		<BadgeCarousel items={items} label="Directory listings" speed={speed} />
+
+		<div class="badge-carousel" role="region" aria-label="Directory listings">
+			<div class="badge-carousel-track">
+				<!-- First group: original badges -->
+				<ul class="badge-carousel-group" role="list">
+					{originals.map((html) => <li set:html={html} />)}
+				</ul>
+
+				<!-- Second group: identical copy for seamless looping -->
+				<ul class="badge-carousel-group" role="list" aria-hidden="true">
+					{duplicates.map((html) => <li set:html={html} />)}
+				</ul>
+			</div>
+		</div>
 	</div>
 )}
+
+<style is:global>
+	/* Carousel viewport */
+	.badge-carousel {
+		display: block;
+		position: relative;
+		width: 100%;
+		max-width: 100%;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	/* Two identical groups travel together for a seamless loop */
+	.badge-carousel-track {
+		display: flex;
+		flex-wrap: nowrap;
+		width: max-content;
+		max-width: none;
+		animation: badge-scroll 36s linear infinite !important;
+		animation-play-state: running;
+		transform: translate3d(0, 0, 0);
+		will-change: transform;
+	}
+
+	.badge-carousel-group {
+		display: flex;
+		flex: 0 0 auto;
+		flex-wrap: nowrap;
+		align-items: center;
+		gap: 32px;
+		padding: 0 32px 0 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	.badge-carousel-group li {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.badge-carousel-group a {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		transition: opacity 0.2s ease;
+	}
+
+	.badge-carousel-group a:hover {
+		opacity: 0.7;
+	}
+
+	/* Uniform badge slot (overrides the odd inline sizes some directories ship) */
+	.badge-carousel-group img {
+		display: block;
+		flex: 0 0 auto;
+		width: 120px !important;
+		height: 36px !important;
+		max-width: none;
+		object-fit: contain;
+	}
+
+	/* Move exactly one badge group width, then repeat seamlessly */
+	@keyframes badge-scroll {
+		from { transform: translate3d(0, 0, 0); }
+		to { transform: translate3d(-50%, 0, 0); }
+	}
+
+	/* Pause only while the visitor interacts with the carousel */
+	.badge-carousel:hover .badge-carousel-track,
+	.badge-carousel:focus-within .badge-carousel-track {
+		animation-play-state: paused !important;
+	}
+
+	@media (max-width: 640px) {
+		.badge-carousel-group {
+			gap: 24px;
+			padding-right: 24px;
+		}
+
+		.badge-carousel-group img {
+			width: 110px !important;
+			height: 34px !important;
+		}
+
+		.badge-carousel-track {
+			animation-duration: 30s !important;
+		}
+	}
+</style>
