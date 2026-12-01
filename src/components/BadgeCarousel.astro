@@ -5,7 +5,7 @@
 // - In the browser the row is cloned as many times as needed to cover the screen, so the loop
 //   has no blank gap on wide monitors, and the animation distance is measured in px (seamless).
 // - Badges are shown in a uniform-height slot, broken images fall back to a text chip,
-//   hovering / focusing pauses the row, and reduced-motion users get a normal wrapped list.
+//   hovering / focusing pauses the row, and reduced-motion visitors get a slower loop plus a Pause button.
 interface Props {
 	items: string[];
 	label?: string;
@@ -22,7 +22,7 @@ const { items, label = 'Badges', reverse = false, speed = 45 } = Astro.props;
 </div>
 
 <style is:global>
-	/* ---------- Base (no JS / reduced motion): centered wrapping list, every link visible ---------- */
+	/* ---------- Base (no JS): centered wrapping list, every link visible ---------- */
 	.bcg { --bcg-gap: 1rem; --bcg-h: 40px; }
 	.bcg-track { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem var(--bcg-gap); margin: 0; padding: 0; list-style: none; }
 	.bcg-item { flex: 0 0 auto; display: flex; align-items: center; }
@@ -47,17 +47,18 @@ const { items, label = 'Badges', reverse = false, speed = 45 } = Astro.props;
 
 	@media (max-width: 640px) { .bcg { --bcg-h: 34px; --bcg-gap: .75rem; } }
 
-	@media (prefers-reduced-motion: reduce) {
-		.bcg.is-running { overflow: visible; -webkit-mask-image: none; mask-image: none; }
-		.bcg.is-running .bcg-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; gap: .75rem var(--bcg-gap); }
-		.bcg.is-running .bcg-item { margin-right: 0; }
-		.bcg.is-running .bcg-item[aria-hidden="true"] { display: none; }
-	}
+	/* Global pause (used by the Pause button shown to visitors who prefer reduced motion) */
+	html.bcg-paused .bcg.is-running .bcg-track { animation-play-state: paused; }
+	.bcg-toggle { display: block; margin: 0 auto .5rem; padding: .2rem .75rem; border: 1px solid #d1d5db; border-radius: 9999px; background: #fff; color: #374151; font-size: .75rem; cursor: pointer; }
+	.bcg-toggle:hover, .bcg-toggle:focus-visible { border-color: #fb923c; }
 </style>
 
 <script>
 	function setupBadgeCarousels() {
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		// Visitors with "reduce motion" (or Windows "Show animations" turned off) still get the carousel,
+		// but slower, with a visible Pause button (WCAG 2.2.2) instead of a silently disabled strip.
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const motionFactor = reduced ? 0.5 : 1;
 
 		document.querySelectorAll<HTMLElement>('[data-bcg]').forEach((el) => {
 			if (el.classList.contains('is-running')) return;
@@ -81,7 +82,7 @@ const { items, label = 'Badges', reverse = false, speed = 45 } = Astro.props;
 				if (img.complete && img.naturalWidth === 0 && img.src) swap();
 			});
 
-			const speed = Number(el.dataset.speed) || 45;
+			const speed = (Number(el.dataset.speed) || 45) * motionFactor;
 			let copies = 1;
 
 			const addCopy = () => {
@@ -118,4 +119,22 @@ const { items, label = 'Badges', reverse = false, speed = 45 } = Astro.props;
 		});
 	}
 	setupBadgeCarousels();
+
+		// Pause / play button (only for reduced-motion visitors), inserted once before the first row
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.querySelector('.bcg-toggle')) {
+			const first = document.querySelector<HTMLElement>('[data-bcg]');
+			if (first) {
+				const btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'bcg-toggle';
+				btn.textContent = 'Pause animation';
+				btn.setAttribute('aria-pressed', 'false');
+				btn.addEventListener('click', () => {
+					const paused = document.documentElement.classList.toggle('bcg-paused');
+					btn.textContent = paused ? 'Play animation' : 'Pause animation';
+					btn.setAttribute('aria-pressed', String(paused));
+				});
+				first.parentElement?.insertBefore(btn, first);
+			}
+		}
 </script>
