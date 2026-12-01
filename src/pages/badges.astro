@@ -1,0 +1,50 @@
+---
+// Verification page: every badge snippet, live, un-animated, eager-loaded, with a copyable snippet
+// and automatic warnings. Open https://tiktokio.cam/badges/ while checking submissions.
+import Layout from "@layouts/Layout.astro";
+import { featuredLinks } from "../data/morelinks";
+import { describeAll } from "../data/badge-utils";
+
+const badges = describeAll(featuredLinks);
+const withIssues = badges.filter((b) => b.issues.length);
+// eager images so crawlers/verifiers that never scroll still load every badge
+const eager = (html: string) => html.replace(/loading=("|')lazy\1/gi, 'loading="eager"');
+---
+
+<Layout title="Badge verification" description="Static list of all partner badges used for backlink verification.">
+	<main class="mx-auto max-w-6xl px-6 py-10">
+		<h1 class="text-3xl font-bold text-gray-900">Badge verification</h1>
+		<p class="mt-2 text-gray-600">
+			{badges.length} badges, {withIssues.length} with warnings. Each row shows the badge exactly as rendered on the homepage,
+			plain HTML with no animation or JavaScript.
+		</p>
+
+		<table class="mt-6 w-full border-collapse text-left text-sm" id="badge-table">
+			<thead>
+				<tr class="border-b border-gray-300 text-gray-700">
+					<th class="p-2">#</th><th class="p-2">Badge</th><th class="p-2">Points to</th><th class="p-2">rel</th><th class="p-2">Warnings</th>
+				</tr>
+			</thead>
+			<tbody>
+				{badges.map((b) => (
+					<tr class="border-b border-gray-200 align-top" id={`badge-${b.index + 1}`} data-host={b.host}>
+						<td class="p-2 text-gray-500">{b.index + 1}</td>
+						<td class="p-2"><div set:html={eager(b.html)} /></td>
+						<td class="p-2 break-all"><a class="text-blue-700 underline" href={b.href} rel="noopener">{b.href}</a></td>
+						<td class="p-2"><code>{b.rel || "-"}</code></td>
+						<td class="p-2">
+							{b.issues.length === 0 ? <span class="text-green-700">OK</span> : (
+								<ul class="list-disc pl-4 text-red-700">{b.issues.map((i) => <li>{i}</li>)}</ul>
+							)}
+						</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+
+		<h2 class="mt-10 text-xl font-bold text-gray-900">Copyable snippets</h2>
+		<details class="mt-2"><summary class="cursor-pointer text-gray-700">Show raw HTML</summary>
+			{badges.map((b) => <pre class="mt-2 overflow-x-auto rounded bg-gray-100 p-2 text-xs"><code>{b.html}</code></pre>)}
+		</details>
+	</main>
+</Layout>

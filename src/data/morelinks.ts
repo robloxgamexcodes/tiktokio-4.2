@@ -63,7 +63,7 @@ export const featuredLinks: FeaturedLink[] = [
   },
   
   {
-    html: `<a href="https://circlesaasboard.com/startup/5-letter-word-finder-520271" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="https://circlesaasboard.com/badge.svg" alt="Featured on CircleSaaS" width="120" height="36" /></a>`,
+    html: `<a href="https://SaaS.fyi/tools/tiktokio.cam.html" target="_blank"><img src="https://SaaS.fyi/assets/brand/badge.svg" alt="Featured on SaaS.fyi" width="294" height="117" /></a>`,
   },
   {
     html: `<a href="https://nicklaunches.com/products/tiktokio/" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="https://nicklaunches.com/badges/featured.png" alt="Tiktokio on Nick Launches" width="120" height="36" /></a>`,
@@ -122,7 +122,7 @@ export const featuredLinks: FeaturedLink[] = [
   },
   
   {
-    html: `<a href="https://buildrship.xyz/products/musicallydown" target="_blank" rel="nofollow noopener noreferrer"><img loading="lazy" decoding="async" src="https://buildrship.xyz/assets/featured-on-buildrship-v2.png" alt="Featured on Buildrship" width="120" height="36" /></a>`,
+    html: `<a href="https://buildrship.xyz/products/tiktokio" target="_blank" rel="nofollow noopener noreferrer"><img src="https://buildrship.xyz/assets/featured-on-buildrship-v2.png" alt="Featured on Buildrship" width="120" height="36" /></a>`,
   },
   {
     html: `<a href="https://hicyou.com" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="https://hicyou.com/badge/featured-light.svg" alt="Featured" width="120" height="36" /></a>`,
@@ -156,5 +156,8 @@ export const featuredLinks: FeaturedLink[] = [
   },
   { 
     html: `<a href="https://saasgrow.app?ref=tiktokio.cam" target="_blank" rel="noopener"><img src="https://saasgrow.app/api/badge?type=verified&style=light" alt="TikTokio on SaaSGrow" width="120" height="36" /></a>`,
+  },
+  { 
+    html: `<a href="https://startuptrusted.com?ref=tiktokio.cam" target="_blank" rel="noopener"><img src="https://startuptrusted.com/api/badge?type=verified&style=light" alt="TikTokio on StartupTrusted" width="120" height="36" /></a>`,
   }
 ];

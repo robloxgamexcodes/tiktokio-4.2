@@ -1,0 +1,64 @@
+---
+// One floating row ("badge-carousel-group"). Items are plain HTML snippets rendered exactly as given.
+// Server HTML contains every link ONCE (what verifiers read); the browser clones them for a seamless loop.
+interface Props {
+	items: string[];
+	label?: string;
+	reverse?: boolean; // true = left -> right
+	speed?: number; // px per second
+}
+const { items, label = 'Badges', reverse = false, speed = 45 } = Astro.props;
+---
+
+<div class="bcg" dir="ltr" data-bcg data-reverse={reverse ? '1' : '0'} data-speed={speed} role="group" aria-label={label}>
+	<ul class="bcg-track" data-track>
+		{items.map((html) => <li class="bcg-item"><Fragment set:html={html} /></li>)}
+	</ul>
+</div>
+
+<style is:global>
+	/* No JS / reduced motion: centered wrapping badges, every link visible */
+	.bcg-track { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem .8rem; margin: 0; padding: 0; list-style: none; }
+	.bcg-item { flex: 0 0 auto; display: flex; align-items: center; }
+	.bcg-item img { display: block; max-width: none; }
+	.bcg-item a { display: inline-flex; transition: transform .2s ease, filter .2s ease; }
+	.bcg-item a:hover, .bcg-item a:focus-visible { transform: translateY(-3px) scale(1.04); filter: drop-shadow(0 4px 6px rgb(0 0 0 / .18)); }
+
+	/* Floating mode (added by JS) */
+	.bcg.is-running { overflow: hidden; padding: .35rem 0;
+		-webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+		mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); }
+	.bcg.is-running .bcg-track { flex-wrap: nowrap; justify-content: flex-start; gap: 0; width: max-content;
+		animation: bcg-scroll var(--bcg-duration, 40s) linear infinite; will-change: transform; }
+	.bcg.is-running[data-reverse="1"] .bcg-track { animation-direction: reverse; }
+	.bcg.is-running .bcg-item { margin-right: .8rem; }
+	.bcg.is-running:hover .bcg-track, .bcg.is-running:focus-within .bcg-track { animation-play-state: paused; }
+	@keyframes bcg-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+	@media (prefers-reduced-motion: reduce) {
+		.bcg.is-running { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+		.bcg.is-running .bcg-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; gap: .6rem .8rem; }
+		.bcg.is-running .bcg-item { margin-right: 0; }
+		.bcg.is-running .bcg-item[aria-hidden="true"] { display: none; }
+	}
+</style>
+
+<script>
+	if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		document.querySelectorAll<HTMLElement>('[data-bcg]').forEach((el) => {
+			const track = el.querySelector<HTMLElement>('[data-track]');
+			if (!track || track.children.length < 2) return;
+			Array.from(track.children).forEach((li) => {
+				const c = li.cloneNode(true) as HTMLElement;
+				c.setAttribute('aria-hidden', 'true');
+				c.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
+				track.appendChild(c);
+			});
+			const speed = Number(el.dataset.speed) || 45;
+			const measure = () => el.style.setProperty('--bcg-duration', `${Math.max(track.scrollWidth / 2 / speed, 15)}s`);
+			el.classList.add('is-running');
+			measure();
+			window.addEventListener('load', measure);
+		});
+	}
+</script>
