@@ -153,5 +153,8 @@ export const featuredLinks: FeaturedLink[] = [
   },
   { 
     html: `<a href="https://launchigniter.com/product/tiktokio?ref=badge-tiktokio" target="_blank"><img src="https://launchigniter.com/api/badge/tiktokio?theme=light" alt="Featured on LaunchIgniter" width="120" height="36" /></a>`,
+  },
+  { 
+    html: `<a href="https://saasgrow.app?ref=musicaldown.se" target="_blank" rel="noopener"><img src="https://saasgrow.app/api/badge?type=verified&style=light" alt="MusicallyDown on SaaSGrow" width="120" height="36" /></a>`,
   }
 ];
