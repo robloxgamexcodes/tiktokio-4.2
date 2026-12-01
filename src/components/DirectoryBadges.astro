@@ -1,0 +1,23 @@
+---
+// Footer "Featured on" strip: ONE infinite right-to-left badge carousel.
+// Data comes from featuredLinks in src/data/morelinks.ts (snippets are rendered untouched).
+// BadgeCarousel clones the items in the browser for a seamless loop, so the server HTML
+// holds every directory link exactly once and the two loop halves can never drift apart.
+import BadgeCarousel from "./BadgeCarousel.astro";
+import { featuredLinks } from "../data/morelinks";
+
+interface Props {
+	title?: string;
+	speed?: number; // px per second
+}
+const { title = "Featured on", speed = 45 } = Astro.props;
+
+const items = featuredLinks.map((f) => f.html);
+---
+
+{items.length > 0 && (
+	<div class="mt-8 border-t border-gray-200 pt-8 dark:border-stone-800">
+		<h3 class="mb-6 text-center text-sm font-semibold text-gray-900 dark:text-white">{title}</h3>
+		<BadgeCarousel items={items} label="Directory listings" speed={speed} />
+	</div>
+)}

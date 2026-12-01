@@ -61,10 +61,6 @@ export const featuredLinks: FeaturedLink[] = [
   {
     html: `<a href="https://frogdr.com/tiktokio.cam?utm_source=tiktokio.cam" target="_blank"><img loading="lazy" decoding="async" src="https://frogdr.com/tiktokio.cam/badge-white.svg" alt="Monitor&#0032;your&#0032;Domain&#0032;Rating&#0032;with&#0032;FrogDR" width="120" height="36"></a>`,
   },
-  
-  {
-    html: `<a href="https://SaaS.fyi/tools/tiktokio.cam.html" target="_blank"><img src="https://SaaS.fyi/assets/brand/badge.svg" alt="Featured on SaaS.fyi" width="294" height="117" /></a>`,
-  },
   {
     html: `<a href="https://nicklaunches.com/products/tiktokio/" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="https://nicklaunches.com/badges/featured.png" alt="Tiktokio on Nick Launches" width="120" height="36" /></a>`,
   },

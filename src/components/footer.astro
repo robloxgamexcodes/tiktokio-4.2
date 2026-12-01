@@ -2,6 +2,7 @@
 import LanguageSelector from "@components/languageselector.astro";
 import { menuitems } from "@components/navbar/navbar.astro";
 import ThemeSelector from "@components/themeselector.astro";
+import DirectoryBadges from "@components/DirectoryBadges.astro";
 import logo from "assets/logo.svg";
 
 // Add new built-in i18n imports
@@ -184,6 +185,9 @@ const footerFaqSchema = {"@context": "https://schema.org", "@type": "FAQPage", "
 			})();
 		</script>
 		
+		<!-- Directory badges - Infinite RTL Carousel (home pages already show Featured Links via MoreLinks) -->
+		{!isHome && <DirectoryBadges />}
+
 		<!-- Social Media Links -->
 		<div class="m-auto mt-4 flex w-max items-center justify-between space-x-4 text-gray-500 dark:text-white">
 			<a class="duration-300 hover:text-gray-900 dark:hover:text-gray-100" 
