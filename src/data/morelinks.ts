@@ -160,10 +160,10 @@ export const featuredLinks: FeaturedLink[] = [
     html: `<a href="https://launchstreak.dev/productivity/tiktokio" target="_blank" rel="noopener"><img src="https://launchstreak.dev/badge/launch-streak-badge-light.svg" alt="Launched on Launch Streak" width="120" height="36" /></a>`,
   },
   {
-    html: `<a href="https://publishyoursaas.com/listing/tiktokio-cam" target="_blank" rel="noopener" data-publishyoursaas-badge="tiktokio-cam"><img src="https://publishyoursaas.com/publishyoursaas-badge.svg" alt="TikTokio: TikTok Video, MP3 & Photo Downloader No Watermark is listed on publishyoursaas" width="120" height="36"></a>`,
+    html: `<a href="https://publishyoursaas.com/listing/tiktokio-cam" target="_blank" rel="noopener" data-publishyoursaas-badge="tiktokio-cam"><img src="https://publishyoursaas.com/publishyoursaas-badge.svg" alt="TikTokio: TikTok Video, MP3 & Photo Downloader No Watermark is listed on publishyoursaas" width="120" height="36" /></a>`,
   },
   {
-    html: `<a href="https://publishyoursaas.com/listing/tiktokio-cam" target="_blank" rel="noopener" data-publishyoursaas-badge="tiktokio-cam"><img src="https://publishyoursaas.com/publishyoursaas-badge.svg" alt="TikTokio: TikTok Video, MP3 & Photo Downloader No Watermark is listed on publishyoursaas" width="120" height="36"></a>`,
+    html: `<a href="https://backlinkhubs.com/?utm_source=badge&utm_medium=embed&utm_campaign=tiktokio-cam" target="_blank" rel="noopener noreferrer"><img src="https://backlinkhubs.com/badge.svg?theme=light&label=Listed%20on%20Backlinkhubs" width="120" height="36" alt="Listed on Backlinkhubs" /></a>`,
   }
 ];
 
