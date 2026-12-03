@@ -155,5 +155,8 @@ export const featuredLinks: FeaturedLink[] = [
   },
   { 
     html: `<a href="https://startuptrusted.com?ref=tiktokio.cam" target="_blank" rel="noopener"><img src="https://startuptrusted.com/api/badge?type=verified&style=light" alt="TikTokio on StartupTrusted" width="120" height="36" /></a>`,
+  },
+  {
+    html: `<a href="https://launchstreak.dev/productivity/tiktokio" target="_blank" rel="noopener"><img src="https://launchstreak.dev/badge/launch-streak-badge-light.svg" alt="Launched on Launch Streak" width="120" height="36" /></a>`,
   }
 ];
