@@ -1,39 +1,30 @@
 ---
-// "More Links & Resources": ONE container div with 4 columns
-//   Online tools | Streaming & APK sites | Games & apps | Featured Links
-// Each column scrolls its own list vertically in a loop (columns alternate up / down).
-// Data comes from src/data/morelinks.ts (no data changes needed).
-//
-// SEO / verification notes
-// - The server HTML lists every link ONCE (what directory verifiers such as FrogDR read).
-//   Badge snippets are rendered exactly as written, never modified.
-// - In the browser each list is cloned (aria-hidden, tabindex -1) only as many times as needed
-//   to fill the column, so the loop has no gap and the shift distance is measured in px.
-// - Without JavaScript each column is a plain scrollable list with every link visible.
+import BadgeCarousel from "./BadgeCarousel.astro";
 import { moreLinks, moreLinkGroups, moreLinksTitle, moreLinksNote, featuredLinks, featuredLinksTitle } from "../data/morelinks";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const pillClass =
+	"inline-block whitespace-nowrap rounded-full border border-gray-300 bg-gray-100 px-3 py-1 text-sm text-gray-900 no-underline hover:border-orange-400";
 
-type Column = { name: string; kind: "pill" | "badge"; items: string[] };
-
-// Columns 1-3: text links (rel stays sponsored/nofollow)
-const columns: Column[] = moreLinkGroups
+// Each group of text links becomes one floating row (rel stays sponsored/nofollow)
+const groups = moreLinkGroups
 	.map((name) => ({
 		name,
-		kind: "pill" as const,
 		items: moreLinks
 			.filter((l) => l.group === name)
-			.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="sponsored nofollow noopener noreferrer" class="mlc-pill">${esc(l.label)}</a>`),
+			.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="sponsored nofollow noopener noreferrer" class="${pillClass}">${esc(l.label)}</a>`),
 	}))
-	.filter((c) => c.items.length > 0);
+	.filter((g) => g.items.length > 0);
 
-// Column 4: featured badges, snippets passed through untouched
-if (featuredLinks.length > 0) {
-	columns.push({ name: featuredLinksTitle, kind: "badge", items: featuredLinks.map((f) => f.html) });
-}
+// Featured badges are split into balanced rows; snippets are passed through untouched
+const ROWS = 3;
+const per = Math.ceil(featuredLinks.length / ROWS) || 1;
+const badgeRows = Array.from({ length: ROWS }, (_, i) => featuredLinks.slice(i * per, (i + 1) * per).map((f) => f.html)).filter(
+	(r) => r.length > 0,
+);
 ---
 
-{columns.length > 0 && (
+{(groups.length > 0 || badgeRows.length > 0) && (
 	<section class="mx-auto max-w-7xl px-6 py-10 lg:px-8" aria-labelledby="more-links">
 		<div class="text-center mb-6">
 			<h2 id="more-links" class="text-2xl md:text-3xl font-bold text-gray-900">{moreLinksTitle}</h2>
@@ -41,158 +32,22 @@ if (featuredLinks.length > 0) {
 			<p class="mt-3 text-sm text-gray-600">{moreLinksNote}</p>
 		</div>
 
-		<!-- Single container: all 4 columns live in this one div -->
-		<div class="mlc" data-mlc dir="ltr">
-			{columns.map((c, i) => (
-				<div class="mlc-col">
-					<h3 class="mlc-title">{c.name}</h3>
-					<div
-						class={`mlc-view mlc-kind-${c.kind}`}
-						data-mlc-view
-						data-reverse={i % 2 === 1 ? "1" : "0"}
-						data-speed={c.kind === "badge" ? 28 : 26}
-						role="group"
-						aria-label={c.name}
-					>
-						<ul class="mlc-track" data-mlc-track>
-							{c.items.map((html) => <li class="mlc-item"><Fragment set:html={html} /></li>)}
-						</ul>
-					</div>
+		{groups.map((g, i) => (
+			<div class="mb-6">
+				<h3 class="mb-2 text-center text-sm font-semibold uppercase tracking-wide text-gray-600">{g.name}</h3>
+				<BadgeCarousel items={g.items} label={g.name} speed={40} />
+			</div>
+		))}
+
+		{badgeRows.length > 0 && (
+			<div class="mb-6">
+				<h3 class="mb-2 text-center text-sm font-semibold uppercase tracking-wide text-gray-600">{featuredLinksTitle}</h3>
+				<div class="space-y-3">
+					{badgeRows.map((row, i) => (
+						<BadgeCarousel items={row} label={`${featuredLinksTitle} ${i + 1}`} speed={50} />
+					))}
 				</div>
-			))}
-		</div>
+			</div>
+		)}
 	</section>
 )}
-
-<style is:global>
-	/* ---------- Layout: 1 col (mobile) -> 2 cols (sm) -> 4 cols (lg) ---------- */
-	.mlc { --mlc-h: 300px; --mlc-gap: .75rem; --mlc-badge-h: 40px;
-		display: grid; grid-template-columns: 1fr; gap: 1.5rem;
-		padding: 1.25rem; border: 1px solid #e5e7eb; border-radius: 1rem; background: #fff; }
-	@media (min-width: 640px) { .mlc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-	@media (min-width: 1024px) { .mlc { grid-template-columns: repeat(4, minmax(0, 1fr)); --mlc-h: 380px; } }
-	.mlc-col { min-width: 0; }
-	.mlc-title { margin: 0 0 .75rem; padding-bottom: .5rem; text-align: center; font-size: .8rem; font-weight: 700;
-		letter-spacing: .04em; text-transform: uppercase; color: #4b5563; border-bottom: 2px solid #fb923c; }
-
-	/* ---------- Base (no JS): fixed-height scrollable list, every link visible ---------- */
-	.mlc-view { height: var(--mlc-h); overflow-y: auto; overscroll-behavior: contain; }
-	.mlc-track { display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0; list-style: none; }
-	.mlc-item { flex: 0 0 auto; display: flex; justify-content: center; max-width: 100%; margin-bottom: var(--mlc-gap); }
-
-	/* Text pills */
-	.mlc-pill { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-		border: 1px solid #d1d5db; border-radius: 9999px; background: #f3f4f6; padding: .4rem .9rem; font-size: .875rem;
-		color: #111827; text-decoration: none; transition: border-color .2s ease, transform .2s ease; }
-	.mlc-pill:hover, .mlc-pill:focus-visible { border-color: #fb923c; transform: scale(1.04); }
-
-	/* Badges: uniform height slot, width follows the image ratio */
-	.mlc-kind-badge .mlc-item a { display: inline-flex; align-items: center; transition: transform .2s ease, filter .2s ease; }
-	.mlc-kind-badge .mlc-item a:hover, .mlc-kind-badge .mlc-item a:focus-visible { transform: scale(1.05); filter: drop-shadow(0 4px 6px rgb(0 0 0 / .18)); }
-	.mlc-kind-badge .mlc-item img { display: block; height: var(--mlc-badge-h) !important; width: auto !important; max-width: 100%; object-fit: contain; }
-	.mlc-fallback { display: inline-flex; align-items: center; height: var(--mlc-badge-h); padding: 0 .9rem; border: 1px solid #d1d5db;
-		border-radius: .5rem; background: #f9fafb; color: #374151; font-size: .8rem; font-weight: 600; white-space: nowrap; }
-
-	/* ---------- Running mode (class added by JS) ---------- */
-	.mlc-view.is-running { overflow: hidden;
-		-webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-		mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent); }
-	.mlc-view.is-running .mlc-track { will-change: transform;
-		animation: mlc-scroll var(--mlc-duration, 30s) linear infinite; }
-	.mlc-view.is-running[data-reverse="1"] .mlc-track { animation-direction: reverse; }
-	/* --mlc-shift = exact pixel height of ONE set of items (set by JS) */
-	@keyframes mlc-scroll { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(-1 * var(--mlc-shift, 50%)), 0); } }
-
-	/* Pause only the column the visitor is interacting with */
-	.mlc-view.is-running:hover .mlc-track, .mlc-view.is-running:focus-within .mlc-track { animation-play-state: paused; }
-	html.mlc-paused .mlc-view.is-running .mlc-track { animation-play-state: paused; }
-
-	@media (max-width: 640px) { .mlc { --mlc-badge-h: 34px; } }
-
-	/* Pause button (shown only to visitors who prefer reduced motion) */
-	.mlc-toggle { display: block; margin: 0 auto .75rem; padding: .2rem .75rem; border: 1px solid #d1d5db; border-radius: 9999px;
-		background: #fff; color: #374151; font-size: .75rem; cursor: pointer; }
-	.mlc-toggle:hover, .mlc-toggle:focus-visible { border-color: #fb923c; }
-</style>
-
-<script>
-	function setupMoreLinksColumns() {
-		// "Reduce motion" visitors still get the animation, but slower, with a visible Pause button (WCAG 2.2.2).
-		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		const motionFactor = reduced ? 0.5 : 1;
-
-		document.querySelectorAll<HTMLElement>("[data-mlc-view]").forEach((view) => {
-			if (view.classList.contains("is-running")) return;
-			const track = view.querySelector<HTMLElement>("[data-mlc-track]");
-			if (!track || track.children.length < 1) return;
-			const originals = Array.from(track.children) as HTMLElement[];
-			const speed = (Number(view.dataset.speed) || 26) * motionFactor; // px per second
-			let copies = 1;
-
-			// Load every badge right away (lazy images inside a moving track pop in late) + text fallback for broken images
-			track.querySelectorAll("img").forEach((img) => {
-				img.loading = "eager";
-				const swap = () => {
-					if (img.dataset.failed) return;
-					img.dataset.failed = "1";
-					const chip = document.createElement("span");
-					chip.className = "mlc-fallback";
-					chip.textContent = img.alt || "Badge";
-					img.replaceWith(chip);
-					measure();
-				};
-				img.addEventListener("error", swap);
-				if (img.complete && img.naturalWidth === 0 && img.src) swap();
-			});
-
-			const addCopy = () => {
-				originals.forEach((li) => {
-					const c = li.cloneNode(true) as HTMLElement;
-					c.setAttribute("aria-hidden", "true");
-					c.querySelectorAll("a").forEach((a) => a.setAttribute("tabindex", "-1"));
-					c.querySelectorAll("img").forEach((i) => i.setAttribute("alt", ""));
-					track.appendChild(c);
-				});
-				copies++;
-			};
-
-			function measure() {
-				// Height of one set = distance from the first original to the first clone
-				const firstClone = track!.children[originals.length] as HTMLElement | undefined;
-				if (!firstClone) return;
-				const setHeight = firstClone.offsetTop - originals[0].offsetTop;
-				if (setHeight <= 0) return;
-				// Keep enough copies so the column is always covered (>= viewport + one set)
-				while ((copies - 1) * setHeight < view.clientHeight + setHeight && copies < 14) addCopy();
-				view.style.setProperty("--mlc-shift", `${setHeight}px`);
-				view.style.setProperty("--mlc-duration", `${Math.max(setHeight / speed, 8)}s`);
-			}
-
-			addCopy(); // first clone set so the measurement exists
-			view.classList.add("is-running");
-			measure();
-			window.addEventListener("load", measure);
-			window.addEventListener("resize", measure);
-			if ("ResizeObserver" in window) new ResizeObserver(measure).observe(view);
-		});
-
-		// Pause / play button (reduced-motion visitors only), inserted once above the columns
-		if (reduced && !document.querySelector(".mlc-toggle")) {
-			const box = document.querySelector<HTMLElement>("[data-mlc]");
-			if (box) {
-				const btn = document.createElement("button");
-				btn.type = "button";
-				btn.className = "mlc-toggle";
-				btn.textContent = "Pause animation";
-				btn.setAttribute("aria-pressed", "false");
-				btn.addEventListener("click", () => {
-					const paused = document.documentElement.classList.toggle("mlc-paused");
-					btn.textContent = paused ? "Play animation" : "Pause animation";
-					btn.setAttribute("aria-pressed", String(paused));
-				});
-				box.parentElement?.insertBefore(btn, box);
-			}
-		}
-	}
-	setupMoreLinksColumns();
-</script>
