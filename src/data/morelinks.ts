@@ -164,6 +164,9 @@ export const featuredLinks: FeaturedLink[] = [
   },
   {
     html: `<a href="https://backlinkhubs.com/?utm_source=badge&utm_medium=embed&utm_campaign=tiktokio-cam" target="_blank" rel="noopener noreferrer"><img src="https://backlinkhubs.com/badge.svg?theme=light&label=Listed%20on%20Backlinkhubs" width="120" height="36" alt="Listed on Backlinkhubs" /></a>`,
+  },
+  {
+    html: `<a href="https://bricklaun.ch/productivity/tiktokio" target="_blank" rel="noopener"><img src="https://bricklaun.ch/badge/brick-launch-badge-a-light.svg" alt="TikTokio on Brick Launch" width="120" height="36" /></a>`,
   }
 ];
 
