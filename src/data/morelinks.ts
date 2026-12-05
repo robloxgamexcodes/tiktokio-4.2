@@ -167,6 +167,9 @@ export const featuredLinks: FeaturedLink[] = [
   },
   {
     html: `<a href="https://bricklaun.ch/productivity/tiktokio" target="_blank" rel="noopener"><img src="https://bricklaun.ch/badge/brick-launch-badge-a-light.svg" alt="TikTokio on Brick Launch" width="120" height="36" /></a>`,
+  },
+  { 
+    html: `<a target="_blank" href="https://nooksaas.com/product/tiktokio"><img src="https://nooksaas.com/assets/images/badge.png" alt="NookSaaS" height="54" loading="lazy"></a>`,
   }
 ];
 
