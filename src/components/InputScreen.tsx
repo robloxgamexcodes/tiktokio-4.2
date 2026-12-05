@@ -1,6 +1,6 @@
 // src/components/InputScreen.tsx
 import { toast, Toaster } from "solid-toast";
-import { createSignal, Show, createEffect } from "solid-js";
+import { createSignal, Show, createEffect, onMount } from "solid-js";
 import InputSection from "./InputSection";
 import ResultSection from "./ResultSection";
 import { engageAdsOnDownload } from "./ResultAd";
@@ -149,6 +149,41 @@ function InputScreen({}: Props) {
     }
     setLoading(false);
   };
+
+  // Deep link used by the TikTokio Chrome extension: /?url=<tiktok link>
+  // Pre-fills the box and loads the result straight away. Only TikTok/Douyin links are accepted,
+  // and ?url= is removed from the address bar so a refresh does not run it a second time.
+  onMount(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const incoming = params.get("url");
+      if (!incoming) return;
+
+      params.delete("url");
+      const rest = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash
+      );
+
+      let host = "";
+      try {
+        host = new URL(extractTikTokUrl(incoming.trim())).hostname.toLowerCase();
+      } catch {
+        return;
+      }
+      const allowed =
+        host === "tiktok.com" || host.endsWith(".tiktok.com") ||
+        host === "douyin.com" || host.endsWith(".douyin.com");
+      if (!allowed) return;
+
+      setUrl(cleanTikTokUrl(incoming));
+      fetchData();
+    } catch (err) {
+      console.error("Deep link error:", err);
+    }
+  });
 
   const handlePaste = async () => {
     try {
