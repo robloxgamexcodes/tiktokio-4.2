@@ -170,6 +170,9 @@ export const featuredLinks: FeaturedLink[] = [
   },
   { 
     html: `<a target="_blank" href="https://nooksaas.com/product/tiktokio"><img src="https://nooksaas.com/assets/images/badge.png" alt="NookSaaS" height="54" loading="lazy"></a>`,
+  },
+  {
+    html: `<a href="https://circlesaasboard.com/startup/tiktokio-f61b65" target="_blank" rel="noopener"><img src="https://circlesaasboard.com/badge.svg" alt="Featured on CircleSaaS" width="120" height="36" /></a>`,
   }
 ];
 
