@@ -26,11 +26,23 @@ const AD_DOC = `<!doctype html><html><head><meta charset="utf-8">
 <script data-cfasync="false" src="https://bancadeltempoidea.org/22/${AD_KEY}"></script>
 </body></html>`;
 
+// Vignette (interstitial) ad. AdSlot only mounts once results are on screen, so loading it here
+// means it can never appear before a result. Loaded once per page view.
+function loadVignette() {
+  if (typeof document === "undefined") return;
+  if (document.querySelector('script[data-zone="12475898"]')) return;
+  const s = document.createElement("script");
+  s.dataset.zone = "12475898";
+  s.src = "https://n6wxm.com/vignette.min.js";
+  (document.body || document.documentElement).appendChild(s);
+}
+
 function AdSlot() {
   let box!: HTMLDivElement;
   const [scale, setScale] = createSignal(1);
 
   onMount(() => {
+    loadVignette();
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width;
       if (width > 0) setScale(Math.min(1, width / AD_WIDTH));
