@@ -4,17 +4,19 @@
 // IMPORTANT: call engageAdsOnDownload() synchronously inside the click handler
 // (before any await). Browsers block window.open() that is not tied to a real gesture.
 //
-// On every download click this does:
+// On every *real* download click this does (at most once per gesture):
 //   1. openDirectLink()        → direct-link ad in a new tab
-//   2. clickBannerAd()         → synthetic click inside the 468×60 AdSlot iframe
-//   3. clickVignetteDownload() → synthetic click on the vignette interstitial CTA
+//   2. clickBannerAd()         → one synthetic click inside the 468×60 AdSlot iframe
+//   3. clickVignetteDownload() → one synthetic click on a real vignette CTA only
 
 import { openDirectLink } from "./directLink";
 
-/** Fire a realistic mouse click (bubbles + cancelable). */
+// Prevent re-entrancy / cascade when a synthetic click hits another download button
+let locked = false;
+const LOCK_MS = 1500; // ignore further calls for 1.5 s after a real engagement
+
 function fireClick(el: HTMLElement) {
   try {
-    // Preferred modern way
     el.dispatchEvent(
       new MouseEvent("click", {
         view: window,
@@ -24,7 +26,6 @@ function fireClick(el: HTMLElement) {
       })
     );
   } catch {
-    // Fallback for older environments
     try {
       el.click();
     } catch {
@@ -35,7 +36,7 @@ function fireClick(el: HTMLElement) {
 
 /**
  * Click the first interactive element inside the result-section banner iframe.
- * The iframe uses srcdoc → same-origin, so we can reach into it.
+ * The iframe uses srcdoc → same-origin.
  */
 function clickBannerAd() {
   if (typeof document === "undefined") return;
@@ -51,43 +52,58 @@ function clickBannerAd() {
 
       const target =
         doc.querySelector<HTMLElement>("a[href], button, [onclick]") ||
-        doc.querySelector<HTMLElement>("img, div, span");
+        doc.querySelector<HTMLElement>("img");
 
       if (target) {
         fireClick(target);
-        return; // one click is enough
+        return;
       }
     } catch {
-      // not ready or restricted – ignore
+      /* ignore */
     }
   }
 }
 
 /**
- * Locate and click the vignette interstitial "Download" / CTA button.
- *
- * Strategy (ordered by reliability):
- *  1. Look for high-z-index overlays that contain CTA-like text
- *  2. Fall back to any element inside a known vignette container
- *  3. Last resort: largest visible fixed/absolute button with short CTA text
+ * Click ONLY a real vignette / interstitial CTA.
+ * Never touches the site's own download buttons.
  */
 function clickVignetteDownload() {
   if (typeof document === "undefined") return;
 
-  const CTA_RE =
-    /download|get\s*(the\s*)?app|install|continue|open|play|start|claim|go|tap|here/i;
+  // Short, clear CTA labels typical of interstitial ads
+  const CTA_RE = /^(download|get\s*(the\s*)?app|install|continue|open|play now|start|claim|go|tap here)$/i;
 
-  // ── 1. High-z-index candidates ──────────────────────────────────────────
-  const all = Array.from(
+  // Elements that belong to OUR UI – never click these
+  function isSiteUI(el: HTMLElement): boolean {
+    if (el.classList.contains("download-button")) return true;
+    if (el.closest(".download-button")) return true;
+    if (el.closest("[class*='Result'], [class*='result'], [id*='result']")) {
+      // still allow if it looks like a real overlay (very high z)
+      const z = parseInt(getComputedStyle(el).zIndex || "0", 10) || 0;
+      if (z < 5000) return true;
+    }
+    // Long texts are our buttons ("Download HD (No Watermark)" etc.)
+    const text = (el.textContent || "").trim();
+    if (text.length > 22) return true;
+    if (/watermark|profile picture|audio only|another video|photo \d/i.test(text)) {
+      return true;
+    }
+    return false;
+  }
+
+  const candidates = Array.from(
     document.querySelectorAll<HTMLElement>(
-      "a, button, [role='button'], div[onclick], span[onclick], div[style*='cursor']"
+      "a, button, [role='button'], div[onclick], span[onclick]"
     )
   );
 
   let best: HTMLElement | null = null;
   let bestScore = -1;
 
-  for (const el of all) {
+  for (const el of candidates) {
+    if (isSiteUI(el)) continue;
+
     const text = (
       el.textContent ||
       el.getAttribute("aria-label") ||
@@ -97,7 +113,7 @@ function clickVignetteDownload() {
       .trim()
       .replace(/\s+/g, " ");
 
-    if (!text || text.length > 48) continue;
+    if (!text || text.length > 20) continue;
     if (!CTA_RE.test(text)) continue;
 
     const style = window.getComputedStyle(el);
@@ -111,32 +127,27 @@ function clickVignetteDownload() {
     }
 
     const rect = el.getBoundingClientRect();
-    if (rect.width < 36 || rect.height < 18) continue;
-    // Must be at least partly in the viewport
+    if (rect.width < 40 || rect.height < 20) continue;
     if (
       rect.bottom < 0 ||
-      rect.top > window.innerHeight ||
+      rect.top > innerHeight ||
       rect.right < 0 ||
-      rect.left > window.innerWidth
+      rect.left > innerWidth
     ) {
       continue;
     }
 
     const z = parseInt(style.zIndex || "0", 10) || 0;
-    const position = style.position;
+    const pos = style.position;
     const isOverlay =
-      z >= 1000 ||
-      position === "fixed" ||
-      position === "absolute" ||
-      !!el.closest('[style*="z-index"]');
+      z >= 2000 ||
+      pos === "fixed" ||
+      (pos === "absolute" && z >= 100);
 
-    // Score: prefer overlays, high z-index, short clear CTAs, decent size
-    let score = 0;
-    if (isOverlay) score += 2000;
-    score += Math.min(z, 9999);
-    score += Math.min(rect.width, 320);
-    if (text.length <= 12) score += 80;
-    if (/download/i.test(text)) score += 120; // strongest preference
+    if (!isOverlay) continue; // only real overlays
+
+    let score = z + Math.min(rect.width, 300);
+    if (/download/i.test(text)) score += 500;
 
     if (score > bestScore) {
       bestScore = score;
@@ -144,29 +155,16 @@ function clickVignetteDownload() {
     }
   }
 
-  // ── 2. Known vignette container fallback ────────────────────────────────
+  // Fallback: only containers that look like the known vignette
   if (!best) {
     const root = document.querySelector(
-      '[data-zone="12475898"], [class*="vignette" i], [id*="vignette" i], [class*="interstitial" i], [id*="interstitial" i]'
+      '[data-zone="12475898"], [class*="vignette" i], [id*="vignette" i]'
     );
     if (root) {
-      best =
-        root.querySelector<HTMLElement>(
-          "a, button, [role='button'], [onclick]"
-        ) || null;
-    }
-  }
-
-  // ── 3. Last-resort: any large fixed/absolute CTA ────────────────────────
-  if (!best) {
-    for (const el of all) {
-      const style = window.getComputedStyle(el);
-      if (style.position !== "fixed" && style.position !== "absolute") continue;
-      const text = (el.textContent || "").trim();
-      if (text && CTA_RE.test(text) && text.length < 30) {
-        best = el;
-        break;
-      }
+      const btn = root.querySelector<HTMLElement>(
+        "a, button, [role='button'], [onclick]"
+      );
+      if (btn && !isSiteUI(btn)) best = btn;
     }
   }
 
@@ -176,18 +174,25 @@ function clickVignetteDownload() {
 }
 
 /**
- * Main entry point – call this synchronously on every download button click.
+ * Main entry – call synchronously on every real download button click.
+ * Protected against re-entrancy so synthetic clicks cannot loop.
  */
 export function engageAdsOnDownload() {
   if (typeof document === "undefined") return;
+  if (locked) return; // already ran for this gesture
 
-  // 1. Direct link (most reliable revenue)
+  locked = true;
+  setTimeout(() => {
+    locked = false;
+  }, LOCK_MS);
+
+  // 1. Direct link (primary)
   openDirectLink();
 
-  // 2. Banner inside AdSlot iframe
+  // 2. Banner (one click)
   clickBannerAd();
 
-  // 3. Vignette interstitial Download / CTA
+  // 3. Vignette CTA only (strict, one click)
   clickVignetteDownload();
 }
 
